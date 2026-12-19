@@ -19,6 +19,10 @@ Entry format:
 
 <!-- One entry per actively claimed batch. -->
 
+### Batch 19 — Hermetic place resolution in the non-e2e suites
+- Owner: claude
+- Started: 2026-12-19 12:29
+
 ## Completed
 
 ### Batch 18 — Merge the flight agent in-tree (`agents/flight-finder`)
