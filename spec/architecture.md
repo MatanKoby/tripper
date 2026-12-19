@@ -12,8 +12,9 @@ the frontend writes a job to Firestore and listens for the result while the back
   recovers stuck jobs (`flows.md`). There is no public HTTP job endpoint.
 - **Data & auth**: **Firestore** (job docs + real-time listeners) and **Firebase Auth** (Google
   sign-in). See `schema.md` and `access.md`.
-- **Agents**: separate public repos, vendored as **git submodules under `vendor/agents/`**
-  (read-only to tripper: `agents.md`). M1 uses the **hotel agent** only.
+- **Agents**: one installable package per domain, either vendored as a **git submodule under
+  `vendor/agents/`** (upstream-owned, read-only) or kept **in-tree under `agents/`** (first-party:
+  flights). Layout and rules: `agents.md`.
 - **Frontend**: a **Vite + React (TypeScript)** single-page app on **Vercel**, using the Firebase
   Web SDK to sign in, write the job, and listen for results. It talks only to Firebase, not to a
   custom backend endpoint. Not styled; layout in `ui.md`.
