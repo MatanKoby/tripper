@@ -15,12 +15,14 @@ on:
     paths-ignore:
       - "web/**"
       - "tests/**"
+      - "agents/*/tests/**"
       - "specflow/**"
       - "spec/**"
       - "**.md"
       - "CLAIMS.md"
       - "BUILD_QUEUE.md"
       - ".github/workflows/submodule-gate.yml"
+      - ".github/workflows/flight-agent.yml"
   workflow_dispatch: {}
 
 # Never run two deploys at once, and never cancel one in flight (a half-applied deploy is worse
@@ -37,7 +39,7 @@ jobs:
   deploy:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout (with vendored agent submodule)
+      - name: Checkout (with the vendored agent submodules; the flight agent is in-tree)
         uses: actions/checkout@v4
         with:
           submodules: recursive
