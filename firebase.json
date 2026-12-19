@@ -12,7 +12,10 @@
       "web",
       "tests",
       "**/__pycache__",
-      "*-debug.log"
+      "*-debug.log",
+      "*.pem",
+      "*.key",
+      "**/agents/*/.env"
     ]
   },
   "firestore": {
