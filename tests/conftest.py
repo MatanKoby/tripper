@@ -1,4 +1,5 @@
-"""Shared fixtures: a Firestore emulator and a client for the orchestrator tests.
+"""Shared fixtures: a Firestore emulator and a client for the orchestrator tests, and offline place
+resolution for the flight agent in every test.
 
 If ``FIRESTORE_EMULATOR_HOST`` is already set (e.g. under ``firebase emulators:exec``) the fixture
 reuses it; if something is already listening on the emulator port, it reuses that too. Otherwise it
@@ -21,6 +22,11 @@ from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
+
+try:  # the in-tree flight agent is optional: most of the suite runs without it installed
+    from flight_finder import core as flight_core
+except ImportError:
+    flight_core = None
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EMULATOR_HOST = "127.0.0.1"
@@ -106,3 +112,27 @@ def db(firestore_emulator: str) -> Iterator[object]:
     client = gcf.Client(project=PROJECT_ID)
     yield client
     client.close()
+
+
+# Nothing listens on the discard port, so the connection is refused at once.
+UNREACHABLE_AUTOCOMPLETE_HOST = "http://127.0.0.1:9"
+
+
+@pytest.fixture(autouse=True)
+def _offline_flight_place_resolution(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Keep the flight agent's city-name resolution off the network (``spec/agents.md``, item 8).
+
+    The agent resolves a city name through the keyless Travelpayouts autocomplete API first and
+    uses its built-in city table only when that API is unreachable. Without this, any test that
+    reaches the agent with a city name (the flight-adapter tests send "Tel Aviv" / "New York")
+    depends on a live third-party service whenever the machine is online. Point the API at a closed
+    port and give each test an empty resolver cache. A no-op when the agent is not installed; tests
+    marked ``e2e`` are left alone. The agent's own suite has the same fixture
+    (``agents/flight-finder/tests/conftest.py``).
+    """
+    if flight_core is None or request.node.get_closest_marker("e2e"):
+        return
+    monkeypatch.setattr(flight_core, "AUTOCOMPLETE_HOST", UNREACHABLE_AUTOCOMPLETE_HOST)
+    monkeypatch.setattr(flight_core, "_resolve_cache", {})

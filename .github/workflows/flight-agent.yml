@@ -42,12 +42,6 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      # Keep the "offline" suites hermetic. City names resolve through the keyless Travelpayouts
-      # autocomplete API first and fall back to the agent's built-in city table when it is
-      # unreachable; pointing it at a closed port makes every run take the fallback, so a live
-      # third-party API can never turn this job red or green. Live behaviour is the e2e suite's job.
-      TRAVELPAYOUTS_AUTOCOMPLETE_HOST: http://127.0.0.1:9
     steps:
       - name: Checkout
         # No submodules: the flight agent is in-tree, and this job never imports a vendored agent.

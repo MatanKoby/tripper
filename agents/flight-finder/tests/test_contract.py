@@ -58,10 +58,8 @@ def test_run_wraps_validation_errors_in_badrequest(offline_settings):
         run(["not", "a", "dict"], offline_settings)
 
 
-def test_unknown_place_is_badrequest(offline_settings, monkeypatch):
-    # Kill the autocomplete API host so this stays network-free: resolution
-    # then falls back to the offline city map, which has no such entry.
-    from flight_finder import core
-    monkeypatch.setattr(core, "AUTOCOMPLETE_HOST", "http://127.0.0.1:9")
+def test_unknown_place_is_badrequest(offline_settings):
+    # conftest keeps the autocomplete API unreachable, so resolution falls back
+    # to the offline city map, which has no such entry.
     with pytest.raises(BadRequest, match="couldn't match"):
         run({"origin": "Zzxqwv12x", "destination": "LON"}, offline_settings)
