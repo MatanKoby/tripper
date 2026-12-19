@@ -19,6 +19,10 @@ Entry format:
 
 <!-- One entry per actively claimed batch. -->
 
+### Batch 18 — Merge the flight agent in-tree (`agents/flight-finder`)
+- Owner: claude
+- Started: 2026-12-19 12:13
+
 ## Completed
 
 ### Batch 17 — Structured destination (city + country) in the trip form
