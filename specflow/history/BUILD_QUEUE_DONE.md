@@ -10,6 +10,20 @@ picking a new claim. The full implementation history is in `git log` + `specflow
 Shipped <what> in <where>. Key commit `<sha>`. <One line on any follow-up deferred.>
 -->
 
+## Batch 18 — Merge the flight agent in-tree (`agents/flight-finder`)
+Merged `rosenn88/flight-finder-agent` into this repo as first-party source at `agents/flight-finder/`,
+replacing the `vendor/agents/flight-finder-agent` submodule (`spec/agents.md` under *Layout* and
+*In-tree agents*). A subtree merge of the pinned `97502f9` keeps the agent's five commits as the
+merge's second parent (`git log 08cd785^2`; `blame` follows the move). `requirements.txt` installs
+`./agents/flight-finder`; the agent keeps its own package, tests, and a minimal `[tool.ruff]` so the
+root lint stays clean. A new `flight-agent` CI workflow compile-checks the agent and runs its suite
+plus tripper's flight-adapter/contract/config tests on every change, emulator-backed fan-out
+included. `firebase.json` stops a workstation deploy from uploading agent-local `.env` and `*.pem`
+files. Hotel and activities stay vendored and unchanged. Verified: agent 24 passed, tripper 84
+passed + 2 skipped (submodules not checked out here) on the emulator, ruff clean. Key commits
+`08cd785` (merge) and `0d5dc83`. Left open: the standalone repo is untouched, and moving the agent
+onto tripper's full lint rules is a style-only follow-up.
+
 ## Batch 17 — Structured destination (city + country) in the trip form
 Collected the destination as a city plus an ISO-3166-1 alpha-2 country code so `place.city` reaches
 the flight adapter. A live search had returned zero flights with `couldn't match destination
