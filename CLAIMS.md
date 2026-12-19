@@ -19,11 +19,47 @@ Entry format:
 
 <!-- One entry per actively claimed batch. -->
 
+## Completed
+
 ### Batch 19 — Hermetic place resolution in the non-e2e suites
 - Owner: claude
 - Started: 2026-12-19 12:29
+- Finished: 2026-12-19 12:32
+- Commit: d88aefc
 
-## Completed
+**What shipped.** The non-e2e suites no longer call the live Travelpayouts autocomplete API, so no
+workflow needs `TRAVELPAYOUTS_AUTOCOMPLETE_HOST` (`spec/agents.md`, Integration contract item 8).
+
+- **Why.** `resolve_location()` asks the keyless autocomplete API first and uses
+  `_FALLBACK_CITIES` only when it is unreachable. Tripper's flight-adapter tests send "Tel Aviv" /
+  "New York", so a run on a networked machine called a third-party service. Only
+  `test_unknown_place_is_badrequest` and `flight-agent.yml`'s job-wide env var kept it out.
+- **`agents/flight-finder/tests/conftest.py`**: an autouse `_offline_place_resolution` points
+  `core.AUTOCOMPLETE_HOST` at `http://127.0.0.1:9` and gives each test an empty
+  `core._resolve_cache`. Both are monkeypatched, so the module's own cache comes back afterwards
+  and an offline-table answer never leaks into a later e2e test. Tests marked `e2e` are left alone.
+  `test_unknown_place_is_badrequest` drops its own, now-redundant monkeypatch.
+- **`tests/conftest.py`**: the same fixture behind a `try: from flight_finder import core`, so it
+  is a no-op without the agent. It sits in the conftest rather than the adapter module, so any
+  tripper test that reaches the agent is covered.
+- **`.github/workflows/flight-agent.yml`**: the `TRAVELPAYOUTS_AUTOCOMPLETE_HOST` env block is gone.
+
+**Verification.** A throwaway pytest plugin recorded every `requests` call and TCP connect, before
+and after the change. Before: tripper's suite and the gate's `-k "adapter or contract"` each sent 2
+requests to `autocomplete.travelpayouts.com`. After: none to `*.travelpayouts.com` in either suite;
+the only connects are the refused `127.0.0.1:9` and the Firestore emulator. With the env var
+pointed at a reachable local stub that answers `/places2`, the non-e2e runs hit it 2 times before
+and 0 after, while `-m e2e` and an unfiltered agent run still reach it, so e2e is untouched. Agent
+24 passed (2 e2e deselected). Tripper **84 passed, 2 skipped** against a self-started emulator,
+`test_fan_out_and_search_populate_flights` included; the skips are the hotel and activities
+submodules, not checked out here. `flight-agent.yml`'s three steps pass; `ruff check .` clean. In a
+venv without `flight_finder` (what `submodule-gate` installs) tripper passes and the guard is a
+no-op. This session's network proxy blocks the real autocomplete host, so "with network access"
+was exercised through the stub.
+
+**Correction to Batch 18's note.** `submodule-gate` never ran the flight-adapter tests, so it did not
+reach the live API: it installs only tripper and the hotel agent, and `test_flight_adapter.py`
+skips at its `importorskip`. The conftest fixture covers it should that job ever install the agent.
 
 ### Batch 18 — Merge the flight agent in-tree (`agents/flight-finder`)
 - Owner: claude
@@ -258,44 +294,3 @@ running parent domain to `idle`** when it terminally-errors a refinement — bey
 accommodations now; the shape already supports many". None conflict with the specs; all realize
 documented intent. Note the pre-existing limitation (Batch 5): a sweeper **re-queue** to `pending`
 resets state but does not re-fire the run (`onCreate` fires on create only) — unchanged here.
-
-### Batch 14 — Frontend: per-domain read model, raw-JSON render & form
-- Owner: claude
-- Started: 2026-07-18 11:56
-- Finished: 2026-07-18 12:16
-- Commit: d73ee13
-
-**What shipped.** The frontend now reads the M2 **per-domain** Firestore model and renders each
-domain independently (`spec/flows.md`, `spec/schema.md`, `spec/ui.md`), replacing the M1 single-doc
-`results` render.
-
-- **`web/src/useJob.ts`** — the single trip-doc listener is replaced by a trip listener **plus**,
-  for each of the three domains, a `domains/{domain}` state-doc listener and a `suggested/*`
-  collection listener (all torn down together on resubmit/unmount). New `JobState` exposes
-  `{ submitting, tripId, trip, domains, submitError }` where `domains` is a per-domain
-  `{ doc, suggested }` record; suggestions are sorted by `round` then `rank`. The client listens to
-  all three domains and never enumerates agents (an inactive one just stays empty).
-- **`web/src/DomainSection.tsx`** (new, replaces `Accommodation.tsx`) — generic section driven by
-  its own `domains/{domain}.agentStatus`: before fan-out / `pending` / `running` → "thinking /
-  warming up"; `idle` → the domain's `suggested` docs dumped as **raw JSON** (`<pre>`); `error` →
-  the message; plus trip-level `status: "error"` (fan-out failure) and `submitError` banners. A
-  styled per-domain renderer is deferred (`spec/roadmap.md`).
-- **`web/src/App.tsx`** — center column maps `DOMAIN_SECTIONS` (Flights / Accommodation /
-  Activities) to a `DomainSection` each; section ids are the `Domain` values so the left-nav
-  anchors match.
-- **Form** (`TripForm.tsx`, `buildTripInput.ts`, `types.ts`) — adds the flights + activities
-  `TripInput` fields: `origin`, `flight_budget_usd`, `activities_budget_usd`, `interests` (the 8
-  `InterestGroup`s), `travel_style` (`TravelStyle`), with new "Flights (optional)" and "Activities
-  (optional)" fieldsets. `types.ts` gains the read-model types (`Domain`, `DomainAgentStatus`,
-  `ResultItem`, `Price`, `SuggestedDoc`, `DomainDoc`, updated `TripDoc`) and the `InterestGroup` /
-  `TravelStyle` / `Domain` enum arrays; the M1 hotel read types (`Pick`/`HotelPayload`/
-  `TripSuggestions`/lens labels) are dropped. Empty optionals are omitted so the adapters apply
-  their defaults. All three `presets.ts` quick-fills now populate the new fields.
-
-**Deferred (Batch 13):** feedback (like/dislike), the per-section Refine button, and selection
-controls. `SuggestedDoc.feedback` is typed but never written yet.
-
-**Verification.** `tsc --noEmit` and `vite build` both clean; the dev server transforms the full
-module graph (App → DomainSection/TripForm/useJob) without error. A true end-to-end submit
-(create trip → fan-out → per-domain `suggested` render) needs the Firebase emulator + backend
-triggers running and was **not** exercised here.

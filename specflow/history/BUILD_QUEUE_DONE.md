@@ -10,6 +10,18 @@ picking a new claim. The full implementation history is in `git log` + `specflow
 Shipped <what> in <where>. Key commit `<sha>`. <One line on any follow-up deferred.>
 -->
 
+## Batch 19 — Hermetic place resolution in the non-e2e suites
+Made the non-e2e suites stop calling the live Travelpayouts autocomplete API, which the flight
+agent's `resolve_location()` tries before its built-in city table (`spec/agents.md`, Integration
+contract item 8). An autouse fixture in `agents/flight-finder/tests/conftest.py` and in tripper's
+`tests/conftest.py` points `flight_finder.core.AUTOCOMPLETE_HOST` at a closed port and gives each
+test an empty resolver cache, leaving `e2e`-marked tests alone. Tripper's fixture is a no-op without
+the agent installed. `flight-agent.yml` drops its `TRAVELPAYOUTS_AUTOCOMPLETE_HOST` workaround.
+Verified by recording every outbound request: tripper's suite went from 2 live autocomplete calls to
+none, and a reachable local stub on that host got 0 non-e2e hits. Agent 24 passed, tripper 84
+passed + 2 skipped on the emulator, ruff clean. Key commit `d88aefc`. Also corrects Batch 18's
+note: `submodule-gate` never installs the flight agent, so it never ran (or networked) those tests.
+
 ## Batch 18 — Merge the flight agent in-tree (`agents/flight-finder`)
 Merged `rosenn88/flight-finder-agent` into this repo as first-party source at `agents/flight-finder/`,
 replacing the `vendor/agents/flight-finder-agent` submodule (`spec/agents.md` under *Layout* and
