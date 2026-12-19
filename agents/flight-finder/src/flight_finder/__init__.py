@@ -1,4 +1,4 @@
-"""flight-finder: a flight-finding domain agent, importable as a git submodule.
+"""flight-finder: a flight-finding domain agent, tripper's in-tree Flights agent.
 
 The public entry point is :func:`run` — a structured dict in, a structured
 dict out, synchronous, validated on both sides by the exported Pydantic

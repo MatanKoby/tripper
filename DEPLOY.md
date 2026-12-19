@@ -31,8 +31,10 @@ still had `sweep_stuck_jobs` will delete the old Scheduler job automatically.
 
 **Firestore rules and indexes are deployed from a workstation, not from CI** (see the next section).
 
-The `vendor/agents/hotel-finder-agent` submodule is checked out (`submodules: recursive`) and
-installed from `requirements.txt` (a local-path entry), so `hotel_finder` is importable at runtime.
+Every domain agent is installed from a local-path entry in `requirements.txt`, so its package is
+importable at runtime (`spec/agents.md` under Layout). The in-tree flight agent
+(`agents/flight-finder`) ships with the repo checkout itself. The vendored hotel and activities
+agents are git submodules under `vendor/agents/`, checked out by `submodules: recursive`.
 
 ### Firestore rules + indexes (deploy from a workstation)
 

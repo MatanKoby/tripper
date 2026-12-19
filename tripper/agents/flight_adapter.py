@@ -1,8 +1,8 @@
-"""The Flights agent: a tripper adapter around the vendored flight-finder agent.
+"""The Flights agent: a tripper adapter around the in-tree flight-finder agent.
 
 The orchestrator sees only the :class:`~tripper.agents.base.Agent` seam and the contract
 (``spec/schema.md``). This adapter is the one place that knows the flight agent's own API
-(``vendor/agents/flight-finder-agent``): it maps tripper's :class:`~tripper.contract.TripInput`
+(``agents/flight-finder``): it maps tripper's :class:`~tripper.contract.TripInput`
 (shared context + ``origin`` / ``flight_budget_usd``) to the agent's ``FlightRequest``, builds the
 agent's ``Settings`` from tripper's :class:`~tripper.config.Settings`, calls the sync ``run`` entry
 point, and maps the returned per-market offers to neutral :class:`~tripper.contract.ResultItem`
@@ -14,8 +14,10 @@ feedback folded into the request (``spec/agents.md``). Because tripper always pa
 ``origin`` + ``destination``, the agent's free-text / LLM path never runs and the search is fully
 deterministic; with no pricing token configured it falls back to its offline simulated engine.
 
-``vendor/agents/**`` is upstream-owned and read-only (``spec/agents.md``); an interface gap is fixed
-here in the adapter, never by editing the submodule.
+The agent is first-party source in this repo but still a separate package behind this adapter
+(``spec/agents.md`` under *In-tree agents*): tripper imports only its public ``run``,
+``BadRequest`` and ``Settings``. An interface gap may be fixed on either side, the agent and this
+adapter changing together in one batch.
 """
 
 from __future__ import annotations

@@ -3,6 +3,20 @@
 An interactive, tool-calling LLM agent that finds flights from an origin to a
 destination within a budget.
 
+> **Part of tripper.** This agent lives in the tripper repo at
+> `agents/flight-finder/`, merged in with its full history from
+> `rosenn88/flight-finder-agent`. It is still its own package (its own
+> `pyproject.toml`, tests, and lint config). Tripper's Flights domain reaches
+> it only through `tripper/agents/flight_adapter.py`, which calls
+> `flight_finder.run`. Run the commands below from this directory. The
+> tripper-side rules for in-tree agents are in `spec/agents.md` at the repo
+> root.
+>
+> The pre-merge history is the merge commit's second parent:
+> `git log <merge>^2`, where `<merge>` is the commit titled
+> `batch-18: merge flight-finder-agent into agents/flight-finder`. `git blame`
+> follows the move on its own.
+
 - **Cities or airport codes both work** — "Tel Aviv", "new york", `TLV`, `JFK`.
   City names are resolved to IATA codes with the free Travelpayouts
   autocomplete API, so the LLM never guesses a code.
@@ -118,9 +132,10 @@ explicitly passed fields always win over what it extracted.
 ### Tests
 
 `pytest -m "not e2e"` runs the offline suite — no secrets, no network
-(this is the submodule-bump gate). `pytest -m e2e` adds the live
-Travelpayouts/autocomplete tests (skipped automatically when no token is
-set).
+(tripper's in-tree agent CI job, `.github/workflows/flight-agent.yml`, runs
+it on every change, together with tripper's flight-adapter tests).
+`pytest -m e2e` adds the live Travelpayouts/autocomplete tests (skipped
+automatically when no token is set).
 
 ---
 

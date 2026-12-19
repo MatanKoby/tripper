@@ -1,5 +1,5 @@
 """Shared fixtures. The offline suite must pass with zero secrets and zero
-network — Tripper runs it as a submodule-bump gate via `pytest -m "not e2e"`.
+network — tripper's in-tree agent CI job runs it via `pytest -m "not e2e"`.
 """
 
 import pytest
