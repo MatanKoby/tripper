@@ -2,27 +2,33 @@
 
 ## Layout
 
-- Agents are public repos vendored as **git submodules under `vendor/agents/`**. One repo per
-  domain:
+One installable Python package per domain. An agent lives in one of two places:
+
+- **Vendored**: a public repo owned upstream, pinned as a **git submodule under `vendor/agents/`**
+  and read-only to tripper (see Read-only rule and Submodule-bump gate).
   - **accommodations** — `hotel-finder-agent`: <https://github.com/MatanKoby/hotel-finder-agent>
     (vendored at `vendor/agents/hotel-finder-agent`, M1).
-  - **flights** — `flight-finder-agent`: <https://github.com/rosenn88/flight-finder-agent>
-    (import `flight_finder`, sync entry `flight_finder.run`).
   - **activities** — `travel-agent`: <https://github.com/hadar-grimberg/travel-agent>
-    (import `travel_agent`, sync entry `travel_agent.ActivitiesAgent().handle`).
+    (vendored at `vendor/agents/travel-agent`; import `travel_agent`, sync entry
+    `travel_agent.ActivitiesAgent().handle`).
+- **In-tree**: first-party source kept in this repo under **`agents/<name>/`** and edited in place
+  by ordinary batches (see In-tree agents).
+  - **flights** — `flight-finder` at `agents/flight-finder` (import `flight_finder`, sync entry
+    `flight_finder.run`). Merged in, history and all, from
+    <https://github.com/rosenn88/flight-finder-agent>; this repo is now its source of truth.
 - Tripper reaches each agent only through its adapter (`architecture.md` under Agent contract +
   adapters). Agents expose a clean API; tripper does not wrap any CLI.
 
 ## Integration contract
 
-For an agent's repo to be vendored here it must meet the following. The reference implementation is
-`hotel-finder-agent`; new agents mirror it. Tripper never patches the submodule (see Read-only
-rule), so all of this lives in the agent's own repo.
+Every agent, vendored or in-tree, must meet the following. The reference implementation is
+`hotel-finder-agent`; new agents mirror it. Tripper never patches a vendored submodule (see
+Read-only rule), so for those all of this lives in the agent's own repo.
 
 1. **Installable package.** A `pyproject.toml` (runtime deps declared) with a `src/<package>/`
    layout; `pip install -e .` from a clean venv succeeds and makes it importable. Tripper installs
-   the submodule this way into the Cloud Function at deploy (`architecture.md`). A flat pile of
-   scripts is not installable.
+   each agent this way into the Cloud Function at deploy, from a local-path entry in
+   `requirements.txt` (`architecture.md`). A flat pile of scripts is not installable.
 2. **One or more synchronous, machine-facing entry points.** Each a single callable, dict/JSON in
    and dict/JSON out; no HTTP, CLI, or subprocess on the call path (an async core provides a sync
    wrapper). Stable import path + name — tripper pins a ref and imports exactly it. A **search**
@@ -49,7 +55,7 @@ rule), so all of this lives in the agent's own repo.
 7. **Deps in package metadata**, not only a loose `requirements.txt`, so the editable install pulls
    them.
 8. **Offline tests**, with any live test marked so `pytest -m "not e2e"` excludes it — these are
-   what the Submodule-bump gate runs.
+   what the Submodule-bump gate (vendored) and the in-tree agent check (in-tree) run.
 
 **Done** = from a clean env with no secrets set, `pip install -e .` then
 `python -c "from <package> import <entry>; print(<entry>({<minimal input>}))"` imports and returns a
@@ -82,17 +88,35 @@ How each adapter drives its agent for a search and a refine run (`flows.md`):
 So flights and activities need **no dedicated refine entry point** — refine is just search with the
 feedback folded into the request, statelessly. Only the hotel refine waits on upstream.
 
+## In-tree agents
+
+An in-tree agent is first-party code, but it is still a **separate package behind its adapter**,
+not part of `tripper/`. It keeps its own `pyproject.toml`, tests, and lint config, meets the
+Integration contract above, and tripper imports only its public entry point and exported models.
+What differs from a vendored agent:
+
+- **Edited in place.** No read-only rule and no pointer to bump. A change that crosses the seam
+  (the agent's contract plus its adapter) lands in **one** batch, both sides together, instead of an
+  upstream change followed by a bump.
+- **Checked on every change**, not gated on a bump. A CI job runs whenever the agent's tree, its
+  adapter, or tripper's contract or config changes. It runs the same three checks as the
+  Submodule-bump gate: compile-check, the agent's non-e2e tests, and tripper's adapter/contract tests
+  for it. A red job blocks the change; there is no pointer to roll back.
+- **Installed from its path**: `./agents/<name>` in `requirements.txt` for the deploy, and
+  `pip install -e agents/<name>` for local dev.
+
 ## Read-only rule
 
 `vendor/agents/**` is owned upstream and **never edited by tripper**. Interface gaps are fixed
 either in tripper's adapter or upstream in the agent repo, never by an inline edit to the
-submodule. Enforcement (deferred): a `.claude/settings.json` deny rule plus a `PreToolUse` hook
-that blocks edits and git-mutations inside these paths.
+submodule. Enforced by a `.claude/settings.json` deny rule plus a `PreToolUse` hook
+(`scripts/vendor_agents_guard.sh`) that blocks edits and git-mutations inside these paths. In-tree
+agents under `agents/` are outside this rule (see In-tree agents).
 
 ## Submodule-bump gate
 
-Tripper may advance a submodule pointer (`git submodule update --remote`), but before committing
-the bump it must:
+Applies to vendored agents only. Tripper may advance a submodule pointer
+(`git submodule update --remote`), but before committing the bump it must:
 
 1. Compile-check the submodule (`python -m compileall`).
 2. Run the submodule's non-e2e tests (no live LLM round-trip).

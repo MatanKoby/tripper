@@ -1,9 +1,9 @@
 """Flight-adapter contract tests (``spec/schema.md``, ``spec/agents.md``).
 
-Non-e2e: the vendored flight agent runs on its keyless defaults (offline **simulated** pricing, no
+Non-e2e: the in-tree flight agent runs on its keyless defaults (offline **simulated** pricing, no
 LLM — tripper always passes a structured origin/destination), so nothing here needs a token or a
-network round-trip. The module is skipped when the agent submodule is not installed
-(``pip install -e vendor/agents/flight-finder-agent``).
+network round-trip. The module is skipped when the agent package is not installed
+(``pip install -e agents/flight-finder``); the in-tree agent CI job always installs it.
 
 Two directions are exercised: ``TripInput`` -> the agent's request dict (route + stay-dates-as-round
 -trip + USD budget), and the agent's result -> tripper's neutral ``ResultItem`` candidates
@@ -14,7 +14,10 @@ from __future__ import annotations
 
 import pytest
 
-pytest.importorskip("flight_finder", reason="flight-finder agent submodule not installed")
+pytest.importorskip(
+    "flight_finder",
+    reason="flight-finder agent not installed (pip install -e agents/flight-finder)",
+)
 
 from tripper.agents.base import DomainSearchResult, PriorCandidate  # noqa: E402
 from tripper.agents.flight_adapter import (  # noqa: E402

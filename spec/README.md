@@ -18,7 +18,8 @@ two sections always change in tandem, they belong in the same file. Edit via the
 - **`access.md`**: Google sign-in (Firebase Auth), the access allowlist, and Firestore security rules.
 - **`flows.md`**: the async job lifecycle (fan-out, per-domain runs, refine loop), reliability, errors.
 - **`ui.md`**: frontend layout (the Vite + React wireframe).
-- **`agents.md`**: agent vendoring (submodules), the read-only rule, the bump gate.
+- **`agents.md`**: agent layout (vendored submodules + in-tree agents), the integration contract,
+  the read-only rule, the bump gate.
 - **`roadmap.md`**: milestones (M2 is current) and deferred work.
 - **`archive.md`**: superseded designs kept for memory (the M1 single-doc job model).
 

@@ -8,8 +8,8 @@
   (`archive.md`).
 - **M2 (current)**: the **per-domain data model** (`domains/suggested/selected/refinements`,
   `schema.md`) and backend **fan-out** (`flows.md`), with **all three domains integrated** —
-  accommodations rebuilt on the new model, and **flights** + **activities** vendored and wired in
-  (`agents.md`, `BUILD_QUEUE.md`). The FE renders each domain's suggestions as **raw JSON per
+  accommodations rebuilt on the new model, and **flights** (in-tree) + **activities** (vendored)
+  wired in (`agents.md`, `BUILD_QUEUE.md`). The FE renders each domain's suggestions as **raw JSON per
   container** (`ui.md`); the **feedback / refine loop** follows (`BUILD_QUEUE.md`). The two new
   agents already meet the integration contract and need **no upstream change** — the activities
   agent is driven **statelessly** (`agents.md`), so flights and activities refine with no
@@ -42,5 +42,3 @@
   technical detail behind a short error code instead of dumping the raw message. Covers the
   `submitError` and job-`error` paths (`ui.md` under Behavior).
 - **Styled UI** beyond wireframes.
-- Read-only enforcement for `vendor/agents/**` via a `.claude/settings.json` deny rule plus a
-  `PreToolUse` hook (policy today: see `agents.md`).

@@ -88,8 +88,8 @@ def build_active_agents(settings: Settings) -> list[Agent]:
     """The domain agents the orchestrator runs for each trip.
 
     M2 fans out to all three domains: accommodations, flights, and activities. The imports are
-    function-local so importing this module never requires a vendored agent submodule
-    (``spec/agents.md``); they are resolved at trigger time, where the deploy has vendored them.
+    function-local so importing this module never requires an agent package (vendored or in-tree,
+    ``spec/agents.md``); they are resolved at trigger time, where the deploy has installed them.
     Isolated from the reliability machinery so agent wiring never reaches into the orchestrator.
     """
     from tripper.agents.activities_adapter import ActivitiesAdapter
